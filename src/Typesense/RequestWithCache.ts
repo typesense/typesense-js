@@ -127,6 +127,14 @@ export default class RequestWithCache {
       }
       throw error;
     }
+    // A cleared or superseded search must not repopulate the result cache.
+    if (
+      this.responsePromiseCache.get(requestParamsJSON)?.responsePromise !==
+      responsePromise
+    ) {
+      return response;
+    }
+
     this.responseCache.set(requestParamsJSON, {
       requestTimestamp: now,
       response: response,
