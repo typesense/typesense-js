@@ -63,6 +63,7 @@ export interface ConfigurationOptions {
   additionalHeaders?: Record<string, string>;
 
   logLevel?: LogLevelDesc;
+  logRequestAbortWarnings?: boolean;
   logger?: Logger;
 
   /**
@@ -158,6 +159,7 @@ export default class Configuration {
   readonly useServerSideSearchCache: boolean;
   readonly logger: Logger;
   readonly logLevel: LogLevelDesc;
+  readonly logRequestAbortWarnings: boolean;
   readonly additionalHeaders?: Record<string, string>;
   readonly httpAgent?: HTTPAgent;
   readonly httpsAgent?: HTTPSAgent;
@@ -205,6 +207,7 @@ export default class Configuration {
     this.axiosAdapter = options.axiosAdapter;
     this.logger = options.logger || logger;
     this.logLevel = options.logLevel || "warn";
+    this.logRequestAbortWarnings = options.logRequestAbortWarnings ?? true;
     this.logger.setLevel(this.logLevel);
 
     this.additionalHeaders = options.additionalHeaders;

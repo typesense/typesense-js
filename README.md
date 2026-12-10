@@ -57,6 +57,8 @@ const client = new Typesense.Client({
 
 #### Per-Request Abort Signals
 
+By default, canceling an in-flight request logs a warning. Set `logRequestAbortWarnings: false` in the client configuration to silence these warnings. Other request failures still log normally.
+
 ```javascript
 // Search with 5-second timeout
 const controller = new AbortController();
