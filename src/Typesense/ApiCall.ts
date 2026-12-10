@@ -463,15 +463,17 @@ export default class ApiCall implements HttpClient {
           this.setNodeHealthcheck(node, UNHEALTHY);
         }
         lastException = error;
-        this.logger.warn(
-          `Request #${requestNumber}: Request to Node ${
-            node.index
-          } failed due to "${error?.code ?? ""} ${error.message}${
-            error.response == null
-              ? ""
-              : " - " + JSON.stringify(error.response?.data)
-          }"`,
-        );
+        if (!wasAborted || this.configuration.logRequestAbortWarnings) {
+          this.logger.warn(
+            `Request #${requestNumber}: Request to Node ${
+              node.index
+            } failed due to "${error?.code ?? ""} ${error.message}${
+              error.response == null
+                ? ""
+                : " - " + JSON.stringify(error.response?.data)
+            }"`,
+          );
+        }
 
         if (wasAborted) {
           return Promise.reject(new Error("Request aborted by caller."));
