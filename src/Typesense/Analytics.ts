@@ -7,7 +7,7 @@ const RESOURCEPATH = "/analytics";
 
 export default class Analytics {
   private readonly _analyticsRules: AnalyticsRules;
-  private readonly individualAnalyticsRules: Record<string, AnalyticsRule> = {};
+  private readonly individualAnalyticsRules: Record<string, AnalyticsRule> = Object.create(null);
   private readonly _analyticsEvents: AnalyticsEvents;
 
   constructor(private readonly apiCall: ApiCall) {

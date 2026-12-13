@@ -11,7 +11,7 @@ const RESOURCEPATH = "/analytics";
 export default class AnalyticsV1 {
   private static hasWarnedDeprecation = false;
   private readonly _analyticsRules: AnalyticsRulesV1;
-  private readonly individualAnalyticsRules: Record<string, AnalyticsRuleV1> = {};
+  private readonly individualAnalyticsRules: Record<string, AnalyticsRuleV1> = Object.create(null);
   private readonly _analyticsEvents: AnalyticsEvents;
 
   constructor(private readonly apiCall: ApiCall) {

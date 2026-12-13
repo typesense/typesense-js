@@ -73,11 +73,11 @@ export interface CollectionDeleteOptions {
 
 export default class Collection<T extends DocumentSchema = object> {
   private readonly _documents: Documents<T>;
-  private individualDocuments: Record<string, Document<T>> = {};
+  private individualDocuments: Record<string, Document<T>> = Object.create(null);
   private readonly _overrides: Overrides;
-  private individualOverrides: Record<string, Override> = {};
+  private individualOverrides: Record<string, Override> = Object.create(null);
   private readonly _synonyms: Synonyms;
-  private individualSynonyms: Record<string, Synonym> = {};
+  private individualSynonyms: Record<string, Synonym> = Object.create(null);
 
   constructor(
     private readonly name: string,

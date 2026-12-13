@@ -14,7 +14,7 @@ export default class Conversations {
   private readonly individualConversationModels: Record<
     string,
     ConversationModel
-  > = {};
+  > = Object.create(null);
 
   constructor(private readonly apiCall: ApiCall) {
     this.apiCall = apiCall;
