@@ -2,7 +2,17 @@
 
 Javascript client library for accessing the [Typesense HTTP API](https://github.com/typesense/typesense).
 
+[Typesense](https://typesense.org) is an open source search engine for developers and AI agents. It combines typo-tolerant keyword search with vector, semantic, hybrid, and geo search through one REST API. The quickest way to get a server is [Typesense Cloud](https://cloud.typesense.org), which runs it as a managed cluster. The server is open source, so you can also self-host it.
+
 This library can be used both on the server-side and on the client-side. The library's [source](/src) is in ES6 and during build time, we transpile it to ES5 and generate two artifacts - [one](/lib) that can be used on the server-side and [another](/dist) that uses [Browserify](http://browserify.org/) and can be used on the client side.
+
+## Documentation
+
+- [Typesense API reference](https://typesense.org/docs/latest/api/): every endpoint, with JavaScript examples.
+- [JavaScript client reference](https://www.jsdocs.io/package/typesense): the client's classes and types, generated from the published package.
+- [Build a search application](https://typesense.org/docs/guide/building-a-search-application.html): a walk-through from creating a collection to the first search.
+- [llms.txt](https://typesense.org/docs/llms.txt): an index of the documentation for LLMs and coding agents. [llms-full.txt](https://typesense.org/docs/llms-full.txt) has the whole documentation in one file.
+- Markdown with only JavaScript samples: on docs pages that have code samples, replace `.html` with `.javascript.md`, for example [search.javascript.md](https://typesense.org/docs/latest/api/search.javascript.md).
 
 ## Installation
 
@@ -31,9 +41,23 @@ or via jsDelivr
 <script src="https://cdn.jsdelivr.net/npm/typesense@3/dist/typesense.min.js"></script>
 ```
 
-## Usage
+## Get a Typesense server
 
-Read the documentation here for detailed examples: [https://typesense.org/docs/api/](https://typesense.org/docs/api/)
+To use this client you need a Typesense host and an API key.
+
+- **Typesense Cloud:** a managed cluster, with no servers to run or upgrade. [Create a cluster](https://cloud.typesense.org), then generate API keys from the cluster's page. Your nodes look like `xxx.a1.typesense.net`, on port `443` over `https`. A new account can start with a free-tier cluster.
+- **Self-hosted:** run the open source server on your own infrastructure. With Docker:
+
+  ```shell
+  docker run -p 127.0.0.1:8108:8108 -v "$(pwd)/typesense-data:/data" typesense/typesense:30.2 \
+    --data-dir /data --api-key=xyz --enable-cors
+  ```
+
+  Your node is then `localhost`, on port `8108` over `http`. See the [installation guide](https://typesense.org/docs/guide/install-typesense.html) for packages and binaries.
+
+Both run the same server and API, so this client works the same with either. Use the admin API key only on a server; in browser code, use a search-only key (see the note under [Usage](#usage)).
+
+## Usage
 
 Tests are also a good place to know how the library works internally: [test](test)
 
@@ -49,8 +73,9 @@ The client supports both global timeout configuration and per-request abort sign
 
 ```javascript
 const client = new Typesense.Client({
-  nodes: [{ host: "localhost", port: "8108", protocol: "http" }],
-  apiKey: "xyz",
+  // For a local server: { host: "localhost", port: 8108, protocol: "http" }
+  nodes: [{ host: "xxx.a1.typesense.net", port: 443, protocol: "https" }],
+  apiKey: "YOUR_API_KEY",
   connectionTimeoutSeconds: 30, // 30 second timeout for all requests
 });
 ```
@@ -70,16 +95,21 @@ const results = await client.collections("books").documents().search(
   { abortSignal: controller.signal },
 );
 
-// Collections with 2-second timeout
-const collectionsController = new AbortController();
-setTimeout(() => collectionsController.abort(), 2000);
+// Import with a 60-second limit
+const documents = [{ id: "1", title: "Harry Potter and the Philosopher's Stone" }];
+const importController = new AbortController();
+setTimeout(() => importController.abort(), 60000);
 
-const collections = await client.collections().retrieve({
-  abortSignal: collectionsController.signal,
-});
+const importResults = await client.collections("books").documents().import(
+  documents,
+  { action: "upsert" },
+  { abortSignal: importController.signal },
+);
 ```
 
-**Note**: The `import()` operation doesn't support abort signals or timeout configuration as it's designed to run to completion.
+Abort signals work with `documents().search()`, `multiSearch.perform()`, `documents().import()`, and `documents().importStream()`. Other methods, such as `collections().retrieve()`, don't take one.
+
+**Note**: `import()` and `importStream()` ignore `connectionTimeoutSeconds`, so they run until the server finishes the import. An abort signal is the only way to stop one early.
 
 ### Examples
 
@@ -126,6 +156,27 @@ This table refers to server=>client compatibility. Newer versions of the client 
 | \>= v0.12.1      | \>= v0.5.0   |
 | \>= v0.12.0      | \>= v0.4.7   |
 | <= v0.11         | <= v0.3.0    |
+
+## Using Typesense with AI coding agents
+
+Coding agents write better Typesense code when they read the current docs instead of relying on training data.
+
+- Add this to your project's `AGENTS.md` (or `CLAUDE.md`, `.cursor/rules`, or your agent's equivalent):
+
+  ```markdown
+  This project uses Typesense through the typesense JavaScript client (https://github.com/typesense/typesense-js).
+  - Docs index for agents: https://typesense.org/docs/llms.txt
+  - JavaScript examples: on Typesense docs pages that have code samples, replace .html with .javascript.md, e.g. https://typesense.org/docs/latest/api/search.javascript.md
+  - Use a search-only API key in any client-side code; keep the admin key on the server.
+  ```
+
+- If you use Typesense Cloud, connect your agent to the [Typesense Cloud MCP server](https://typesense.org/docs/guide/typesense-cloud/mcp-server.html) so it can create clusters and collections, import and search data, and manage API keys, within the permissions you grant when you connect it. In Claude Code, add the server:
+
+  ```shell
+  claude mcp add --transport http typesense-cloud https://cloud.typesense.org/mcp/v1
+  ```
+
+  Then open a new Claude Code session, run `/mcp`, select `typesense-cloud`, and choose Authenticate. The guide covers Codex, Cursor, VS Code, ChatGPT, and other MCP clients.
 
 ## Development
 
