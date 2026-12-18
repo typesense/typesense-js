@@ -9,7 +9,7 @@ export default class Stemming {
   private readonly individualStemmingDictionaries: Record<
     string,
     StemmingDictionary
-  > = {};
+  > = Object.create(null);
 
   constructor(private readonly apiCall: ApiCall) {
     this.apiCall = apiCall;

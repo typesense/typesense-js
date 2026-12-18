@@ -12,7 +12,7 @@ export type SynonymSetRetrieveSchema = SynonymSetCreateSchema;
 
 export default class SynonymSet {
   private readonly _items: SynonymSetItems;
-  private individualItems: Record<string, SynonymSetItem> = {};
+  private individualItems: Record<string, SynonymSetItem> = Object.create(null);
   constructor(
     private synonymSetName: string,
     private apiCall: ApiCall,

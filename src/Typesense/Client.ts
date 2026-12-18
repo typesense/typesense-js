@@ -72,26 +72,26 @@ export default class Client {
     this.operations = new Operations(this.apiCall);
     this.multiSearch = new MultiSearch(this.apiCall, this.configuration);
     this._collections = new Collections(this.apiCall);
-    this.individualCollections = {};
+    this.individualCollections = Object.create(null);
     this._aliases = new Aliases(this.apiCall);
-    this.individualAliases = {};
+    this.individualAliases = Object.create(null);
     this._keys = new Keys(this.apiCall);
     this.individualKeys = {};
     this._presets = new Presets(this.apiCall);
-    this.individualPresets = {};
+    this.individualPresets = Object.create(null);
     this._stopwords = new Stopwords(this.apiCall);
-    this.individualStopwords = {};
+    this.individualStopwords = Object.create(null);
     this.analytics = new Analytics(this.apiCall);
     this.analyticsV1 = new AnalyticsV1(this.apiCall);
     this.stemming = new Stemming(this.apiCall);
     this._conversations = new Conversations(this.apiCall);
-    this.individualConversations = {};
+    this.individualConversations = Object.create(null);
     this._nlSearchModels = new NLSearchModels(this.apiCall);
-    this.individualNLSearchModels = {};
+    this.individualNLSearchModels = Object.create(null);
     this._synonymSets = new SynonymSets(this.apiCall);
-    this.individualSynonymSets = {};
+    this.individualSynonymSets = Object.create(null);
     this._curationSets = new CurationSets(this.apiCall);
-    this.individualCurationSets = {};
+    this.individualCurationSets = Object.create(null);
   }
 
   collections(): Collections;

@@ -10,7 +10,7 @@ import CurationSetItem from "./CurationSetItem";
 
 export default class CurationSet {
   private readonly _items: CurationSetItems;
-  private individualItems: Record<string, CurationSetItem> = {};
+  private individualItems: Record<string, CurationSetItem> = Object.create(null);
 
   constructor(
     private name: string,
