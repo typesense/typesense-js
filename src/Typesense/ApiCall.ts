@@ -627,10 +627,14 @@ export default class ApiCall implements HttpClient {
           ]
         | [] = [];
       let buffer = "";
+      const decoder = new TextDecoder("utf-8");
 
       stream.on("data", (chunk) => {
         try {
-          const data = chunk.toString();
+          const data =
+            typeof chunk === "string"
+              ? chunk
+              : decoder.decode(chunk, { stream: true });
           buffer += data;
 
           const lines = buffer.split("\n");
@@ -643,6 +647,7 @@ export default class ApiCall implements HttpClient {
       });
 
       stream.on("end", () => {
+        buffer += decoder.decode();
         if (buffer.trim().length > 0) {
           const lines = buffer.split("\n");
           this.processStreamLines(lines, allChunks, streamConfig);
@@ -725,6 +730,7 @@ export default class ApiCall implements HttpClient {
         ]
       | [] = [];
     let buffer = "";
+    const decoder = new TextDecoder("utf-8");
 
     try {
       while (true) {
@@ -732,6 +738,7 @@ export default class ApiCall implements HttpClient {
 
         if (done) {
           this.logger.debug("Stream reading complete");
+          buffer += decoder.decode();
           if (buffer.trim()) {
             const lines = buffer.split("\n");
             this.processStreamLines(lines, allChunks, streamConfig);
@@ -739,7 +746,7 @@ export default class ApiCall implements HttpClient {
           break;
         }
 
-        const chunk = new TextDecoder().decode(value);
+        const chunk = decoder.decode(value, { stream: true });
         this.logger.debug(`Received chunk: ${chunk.length} bytes`);
 
         buffer += chunk;
