@@ -253,4 +253,44 @@ describe("Streaming responses with axios-mock-adapter", () => {
       expect(onComplete).not.toHaveBeenCalled();
     }
   });
+
+  it("should decode multibyte characters split across stream chunks", async () => {
+    const onChunk = vi.fn();
+    const onComplete = vi.fn();
+    const onError = vi.fn();
+    const streamConfig: StreamConfig<Essay> = { onChunk, onComplete, onError };
+    const line = Buffer.from(
+      'data: {"conversation_id":"123","message":"использовать"}\n',
+      "utf-8",
+    );
+    // Split inside the two-byte UTF-8 encoding of the last letter.
+    const splitAt = line.length - 4;
+    const metadata = Buffer.from(
+      JSON.stringify({ found: 0, hits: [], page: 1, search_time_ms: 1 }),
+    );
+
+    mock.onAny().reply(() => {
+      const stream = Readable.from([
+        line.subarray(0, splitAt),
+        line.subarray(splitAt),
+        metadata,
+      ]);
+      return [200, stream, { "content-type": "text/event-stream" }];
+    });
+
+    await client.collections<Essay>("test-collection").documents().search({
+      q: "test",
+      query_by: "embedding",
+      conversation: true,
+      conversation_stream: true,
+      conversation_model_id: "test-model",
+      streamConfig,
+    });
+
+    expect(onError).not.toHaveBeenCalled();
+    expect(onChunk).toHaveBeenCalledWith({
+      conversation_id: "123",
+      message: "использовать",
+    });
+  });
 });
