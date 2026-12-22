@@ -277,11 +277,12 @@ export default class ApiCall implements HttpClient {
     this.logger.debug(
       `Request #${requestNumber}: Performing ${requestType.toUpperCase()} request: ${endpoint}`,
     );
-    for (
-      let numTries = 1;
-      numTries <= this.numRetriesPerRequest + 1;
-      numTries++
-    ) {
+    // An import stream may already be consumed when a request fails.
+    const maxTries =
+      typeof bodyParameters?.pipe === "function"
+        ? 1
+        : this.numRetriesPerRequest + 1;
+    for (let numTries = 1; numTries <= maxTries; numTries++) {
       const node = this.getNextNode(requestNumber);
       this.logger.debug(
         `Request #${requestNumber}: Attempting ${requestType.toUpperCase()} request Try #${numTries} to Node ${
@@ -481,7 +482,7 @@ export default class ApiCall implements HttpClient {
           this.invokeOnErrorCallback(error, streamConfig);
         }
 
-        if (numTries < this.numRetriesPerRequest + 1) {
+        if (numTries < maxTries) {
           this.logger.warn(
             `Request #${requestNumber}: Sleeping for ${this.retryIntervalSeconds}s and then retrying request...`,
           );

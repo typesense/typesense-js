@@ -1,4 +1,5 @@
 import { createReadStream } from "fs";
+import { text } from "node:stream/consumers";
 import { fileURLToPath } from "url";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { Client as TypesenseClient } from "../src/Typesense";
@@ -136,6 +137,35 @@ describe("Documents Import Abort Signal Tests", () => {
     ).rejects.toThrow("Request aborted by caller.");
 
     expect(mockAxios).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not retry a stream after the server reads the body and disconnects", async () => {
+    const stream = createReadStream(fileURLToPath(import.meta.url));
+    const failure = new Error("Connection reset");
+    mockAxios.mockImplementationOnce(async () => {
+      await text(stream);
+      throw failure;
+    });
+
+    await expect(
+      typesense.collections("companies").documents().importStream(stream),
+    ).rejects.toBe(failure);
+    expect(mockAxios).toHaveBeenCalledTimes(1);
+  });
+
+  it("still retries a buffered import after a disconnect", async () => {
+    mockAxios.mockRejectedValueOnce(new Error("Connection reset"));
+
+    const result = await typesense
+      .collections("companies")
+      .documents()
+      .import(documents);
+
+    expect(result).toEqual([{ success: true }, { success: true }]);
+    expect(mockAxios).toHaveBeenCalledTimes(2);
+    expect(mockAxios.mock.calls[1][0].data).toBe(
+      mockAxios.mock.calls[0][0].data,
+    );
   });
 
   it("should pass the abort signal for a stream import", async () => {
