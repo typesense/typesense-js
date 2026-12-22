@@ -626,12 +626,16 @@ export default class ApiCall implements HttpClient {
             SearchResponse<T extends DocumentSchema ? T : DocumentSchema>,
           ]
         | [] = [];
+      // One decoder for the whole stream, since a character can be split across chunks
+      const decoder = new TextDecoder();
       let buffer = "";
 
       stream.on("data", (chunk) => {
         try {
-          const data = chunk.toString();
-          buffer += data;
+          buffer +=
+            typeof chunk === "string"
+              ? chunk
+              : decoder.decode(chunk, { stream: true });
 
           const lines = buffer.split("\n");
           buffer = lines.pop() ?? "";
@@ -643,6 +647,7 @@ export default class ApiCall implements HttpClient {
       });
 
       stream.on("end", () => {
+        buffer += decoder.decode();
         if (buffer.trim().length > 0) {
           const lines = buffer.split("\n");
           this.processStreamLines(lines, allChunks, streamConfig);
@@ -718,6 +723,8 @@ export default class ApiCall implements HttpClient {
   ): Promise<void> {
     this.logger.debug("Found ReadableStream in response.data");
     const reader = stream.getReader();
+    // One decoder for the whole stream, since a character can be split across chunks
+    const decoder = new TextDecoder();
     const allChunks:
       | [
           ...MessageChunk[],
@@ -732,6 +739,7 @@ export default class ApiCall implements HttpClient {
 
         if (done) {
           this.logger.debug("Stream reading complete");
+          buffer += decoder.decode();
           if (buffer.trim()) {
             const lines = buffer.split("\n");
             this.processStreamLines(lines, allChunks, streamConfig);
@@ -739,7 +747,7 @@ export default class ApiCall implements HttpClient {
           break;
         }
 
-        const chunk = new TextDecoder().decode(value);
+        const chunk = decoder.decode(value, { stream: true });
         this.logger.debug(`Received chunk: ${chunk.length} bytes`);
 
         buffer += chunk;
