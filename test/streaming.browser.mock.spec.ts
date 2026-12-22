@@ -211,4 +211,47 @@ describe("Streaming responses with fetch mock", () => {
       expect(onComplete).not.toHaveBeenCalled();
     }
   });
+
+  it("should keep characters that are split across chunks", async () => {
+    const onChunk = vi.fn();
+    const message = "Café, नमस्ते, 你好 🎉";
+    const body =
+      `data: ${JSON.stringify({ conversation_id: "123", message })}\n\n` +
+      JSON.stringify({
+        found: 1,
+        hits: [{ document: { title: message } }],
+        page: 1,
+        search_time_ms: 1,
+      });
+    const bytes = new TextEncoder().encode(body);
+
+    const stream = new ReadableStream({
+      start(controller) {
+        bytes.forEach((byte) => controller.enqueue(new Uint8Array([byte])));
+        controller.close();
+      },
+    });
+
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: new Headers({ "content-type": "text/event-stream" }),
+      body: stream,
+    });
+
+    const response = await client
+      .collections<Essay>("test-collection")
+      .documents()
+      .search({
+        q: "What is the maker schedule?",
+        query_by: "embedding",
+        conversation: true,
+        conversation_stream: true,
+        conversation_model_id: "test-model",
+        streamConfig: { onChunk },
+      });
+
+    expect(onChunk.mock.calls[0][0].message).toBe(message);
+    expect(response.hits?.[0].document.title).toBe(message);
+  });
 });
