@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { getLogger } from "loglevel";
 import { Client as TypesenseClient } from "../../src/Typesense";
 import ApiCall from "../../src/Typesense/ApiCall";
 import { ObjectUnprocessable } from "../../src/Typesense/Errors";
@@ -473,6 +474,41 @@ describe("ApiCall", () => {
     afterEach(() => {
       mockAxios.reset();
     });
+
+    it.each([
+      { logRequestAbortWarnings: undefined, abort: true, warnings: 1 },
+      { logRequestAbortWarnings: false, abort: true, warnings: 0 },
+      { logRequestAbortWarnings: false, abort: false, warnings: 1 },
+    ])(
+      "logs $warnings warning(s) with logRequestAbortWarnings=$logRequestAbortWarnings and abort=$abort",
+      async ({ logRequestAbortWarnings, abort, warnings }) => {
+        const controller = new AbortController();
+        const logger = getLogger("abort-warning-test");
+        const client = new TypesenseClient({
+          nodes: typesense.configuration.nodes,
+          apiKey: "abcd",
+          numRetries: 0,
+          logger,
+          logRequestAbortWarnings,
+        });
+        const warn = vi.spyOn(logger, "warn").mockImplementation(() => {});
+        mockAxios.onAny().reply(() => {
+          if (abort) controller.abort();
+          throw new Error("connection lost");
+        });
+
+        await expect(
+          client
+            .collections("books")
+            .documents()
+            .search({ q: "*" }, { abortSignal: controller.signal }),
+        ).rejects.toThrow(
+          abort ? "Request aborted by caller." : "connection lost",
+        );
+        expect(warn).toHaveBeenCalledTimes(warnings);
+        warn.mockRestore();
+      },
+    );
 
     it("aborts request without marking node as unhealthy", async () => {
       const controller = new AbortController();
