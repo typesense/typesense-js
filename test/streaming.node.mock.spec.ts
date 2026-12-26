@@ -253,4 +253,41 @@ describe("Streaming responses with axios-mock-adapter", () => {
       expect(onComplete).not.toHaveBeenCalled();
     }
   });
+
+  it("should keep characters that are split across chunks", async () => {
+    const onChunk = vi.fn();
+    const message = "Café, नमस्ते, 你好 🎉";
+    const body =
+      `data: ${JSON.stringify({ conversation_id: "123", message })}\n\n` +
+      JSON.stringify({
+        found: 1,
+        hits: [{ document: { title: message } }],
+        page: 1,
+        search_time_ms: 1,
+      });
+    const bytes = new TextEncoder().encode(body);
+
+    mock.onAny().reply(() => {
+      const stream = Readable.from(
+        Array.from(bytes, (byte) => Buffer.from([byte])),
+      );
+
+      return [200, stream, { "content-type": "text/event-stream" }];
+    });
+
+    const response = await client
+      .collections<Essay>("test-collection")
+      .documents()
+      .search({
+        q: "What is the maker schedule?",
+        query_by: "embedding",
+        conversation: true,
+        conversation_stream: true,
+        conversation_model_id: "test-model",
+        streamConfig: { onChunk },
+      });
+
+    expect(onChunk.mock.calls[0][0].message).toBe(message);
+    expect(response.hits?.[0].document.title).toBe(message);
+  });
 });
