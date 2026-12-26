@@ -723,8 +723,6 @@ export default class ApiCall implements HttpClient {
   ): Promise<void> {
     this.logger.debug("Found ReadableStream in response.data");
     const reader = stream.getReader();
-    // One decoder for the whole stream, since a character can be split across chunks
-    const decoder = new TextDecoder();
     const allChunks:
       | [
           ...MessageChunk[],
@@ -734,6 +732,8 @@ export default class ApiCall implements HttpClient {
     let buffer = "";
 
     try {
+      // One decoder for the whole stream, since a character can be split across chunks
+      const decoder = new TextDecoder();
       while (true) {
         const { done, value } = await reader.read();
 

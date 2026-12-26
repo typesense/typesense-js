@@ -254,4 +254,31 @@ describe("Streaming responses with fetch mock", () => {
     expect(onChunk.mock.calls[0][0].message).toBe(message);
     expect(response.hits?.[0].document.title).toBe(message);
   });
+
+  it("should call onError and reject when TextDecoder is not available", async () => {
+    const onError = vi.fn();
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: new Headers({ "content-type": "text/event-stream" }),
+      body: new ReadableStream(),
+    });
+    vi.stubGlobal("TextDecoder", undefined);
+
+    try {
+      await expect(
+        client.collections<Essay>("test-collection").documents().search({
+          q: "What is the maker schedule?",
+          query_by: "embedding",
+          conversation: true,
+          conversation_stream: true,
+          conversation_model_id: "test-model",
+          streamConfig: { onError },
+        }),
+      ).rejects.toThrow(TypeError);
+      expect(onError).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
