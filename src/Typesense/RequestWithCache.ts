@@ -127,6 +127,14 @@ export default class RequestWithCache {
       }
       throw error;
     }
+    // A clear or a newer request may have invalidated this response while
+    // it was in flight. Only its original caller should receive it.
+    if (
+      this.responsePromiseCache.get(requestParamsJSON)?.responsePromise !==
+      responsePromise
+    ) {
+      return response;
+    }
     this.responseCache.set(requestParamsJSON, {
       requestTimestamp: now,
       response: response,

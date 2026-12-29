@@ -144,6 +144,30 @@ describe("SearchClient", function () {
     expect(mockAxios.history["get"].length).toBe(2);
   });
 
+  it("does not let an in-flight search overwrite results after clearCache", async function () {
+    const documents = typesense.collections("companies").documents();
+    const query = { q: "Stark", query_by: "company_name" };
+    const url = "http://node0:8108/collections/companies/documents/search";
+    let finishFirst!: (response: [number, { found: number }]) => void;
+    const firstResponse = new Promise<[number, { found: number }]>((resolve) => {
+      finishFirst = resolve;
+    });
+    mockAxios
+      .onGet(url)
+      .replyOnce(() => firstResponse)
+      .onGet(url)
+      .reply(200, { found: 2 });
+
+    const first = documents.search(query, {});
+    typesense.clearCache();
+    expect((await documents.search(query, {})).found).toBe(2);
+    finishFirst([200, { found: 1 }]);
+    expect((await first).found).toBe(1);
+
+    expect((await documents.search(query, {})).found).toBe(2);
+    expect(mockAxios.history.get).toHaveLength(2);
+  });
+
   it("should programatically clear multi_search cache", async function () {
     const searchRequests = [
       {
