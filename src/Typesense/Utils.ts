@@ -78,3 +78,12 @@ export function toErrorWithMessage(couldBeError: unknown): ErrorWithMessage {
     return new Error(String(couldBeError));
   }
 }
+
+/**
+ * Splits a JSONL response into its lines, ignoring the single line terminator
+ * that ends the last record. Blank lines elsewhere are kept so malformed
+ * responses still fail to parse.
+ */
+export function splitJSONL(jsonl: string): string[] {
+  return jsonl.replace(/\r?\n$/, "").split("\n");
+}
