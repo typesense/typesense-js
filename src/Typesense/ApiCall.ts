@@ -643,17 +643,23 @@ export default class ApiCall implements HttpClient {
       });
 
       stream.on("end", () => {
-        if (buffer.trim().length > 0) {
-          const lines = buffer.split("\n");
-          this.processStreamLines(lines, allChunks, streamConfig);
-        }
+        try {
+          if (buffer.trim().length > 0) {
+            const lines = buffer.split("\n");
+            this.processStreamLines(lines, allChunks, streamConfig);
+          }
 
-        this.finalizeStreamResult<T>(
-          allChunks,
-          resolve,
-          response,
-          streamConfig,
-        );
+          this.finalizeStreamResult<T>(
+            allChunks,
+            resolve,
+            response,
+            streamConfig,
+          );
+        } catch (error) {
+          this.logger.error(`Stream error: ${error}`);
+          this.invokeOnErrorCallback(error, streamConfig);
+          reject(error);
+        }
       });
 
       stream.on("error", (error: unknown) => {
