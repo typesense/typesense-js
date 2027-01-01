@@ -253,4 +253,41 @@ describe("Streaming responses with axios-mock-adapter", () => {
       expect(onComplete).not.toHaveBeenCalled();
     }
   });
+
+  it("should reject and call onError when the stream ends without a metadata chunk", async () => {
+    const onError = vi.fn();
+    const onComplete = vi.fn();
+    const streamConfig: StreamConfig<Essay> = { onError, onComplete };
+
+    mock.onAny().reply(() => {
+      const stream = new Readable({
+        read() {
+          this.push(
+            'data: {"conversation_id":"123","message":"First chunk"}\n\n',
+          );
+          this.push(
+            'data: {"conversation_id":"123","message":"Second chunk"}\n\n',
+          );
+          this.push(null);
+        },
+      });
+
+      return [200, stream, { "content-type": "text/event-stream" }];
+    });
+
+    await expect(
+      client.collections<Essay>("test-collection").documents().search({
+        q: "What is the maker schedule?",
+        query_by: "embedding",
+        conversation: true,
+        conversation_stream: true,
+        conversation_model_id: "test-model",
+        streamConfig,
+      }),
+    ).rejects.toThrow("No metadata chunk found");
+
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0][0].message).toBe("No metadata chunk found");
+    expect(onComplete).not.toHaveBeenCalled();
+  }, 5000);
 });
