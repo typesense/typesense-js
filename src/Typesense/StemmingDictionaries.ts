@@ -1,5 +1,6 @@
 import ApiCall from "./ApiCall";
 import type { StemmingDictionaryCreateSchema } from "./StemmingDictionary";
+import { splitJSONL } from "./Utils";
 
 const RESOURCEPATH = "/stemming/dictionaries";
 
@@ -35,8 +36,7 @@ export default class StemmingDictionaries {
     );
 
     return Array.isArray(wordRootCombinations)
-      ? resultsInJSONLFormat
-          .split("\n")
+      ? splitJSONL(resultsInJSONLFormat)
           .map((line) => JSON.parse(line) as StemmingDictionaryCreateSchema)
       : resultsInJSONLFormat;
   }

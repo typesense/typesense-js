@@ -3,6 +3,7 @@ import ApiCall from "./ApiCall";
 import Configuration from "./Configuration";
 import { ImportError, RequestMalformed } from "./Errors";
 import { SearchOnlyDocuments } from "./SearchOnlyDocuments";
+import { splitJSONL } from "./Utils";
 import {
   SearchParams,
   SearchResponseRequestParams,
@@ -371,8 +372,7 @@ export default class Documents<T extends DocumentSchema = object>
     );
 
     if (Array.isArray(documents)) {
-      const resultsInJSONFormat = resultsInJSONLFormat
-        .split("\n")
+      const resultsInJSONFormat = splitJSONL(resultsInJSONLFormat)
         .map((r) => JSON.parse(r)) as ImportResponse<T>[];
       const failedItems = resultsInJSONFormat.filter(
         (r) => r.success === false,
@@ -422,8 +422,7 @@ export default class Documents<T extends DocumentSchema = object>
       },
     );
 
-    const resultsInJSONFormat = resultsInJSONLFormat
-      .split("\n")
+    const resultsInJSONFormat = splitJSONL(resultsInJSONLFormat)
       .map((r) => JSON.parse(r)) as ImportResponse<T>[];
     const failedItems = resultsInJSONFormat.filter((r) => r.success === false);
     if (failedItems.length > 0 && finalOptions.throwOnFail) {
